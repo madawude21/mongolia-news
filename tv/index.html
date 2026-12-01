@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>天气 · 新闻｜营地大屏</title>
+<!-- 微信/社交分享卡片：标题、摘要、缩略图 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="蒙古原油管道项目">
+<meta property="og:title" content="沿线 6 个营地 · 15 天天气预报">
+<meta property="og:description" content="蒙古原油管道 6 个施工营地未来 15 天温度、风力与天气现象，每天自动更新。">
+<meta property="og:image" content="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KyC4b4m7goWgYsxNSkdcCtPfnJd">
+<meta property="og:image:width" content="900">
+<meta property="og:image:height" content="900">
+<meta property="og:image:type" content="image/png">
+<meta itemprop="image" content="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KyC4b4m7goWgYsxNSkdcCtPfnJd">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KyC4b4m7goWgYsxNSkdcCtPfnJd">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F4F7F8'/%3E%3Cpath d='M6 21h20' stroke='%23B98A1E' stroke-width='3'/%3E%3Ccircle cx='10' cy='14' r='2.6' fill='%231B7394'/%3E%3Ccircle cx='16' cy='10' r='2.6' fill='%2312212A'/%3E%3Ccircle cx='22' cy='14' r='2.6' fill='%231B7394'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+/* 顶栏对齐：两列两行网格，同一行共用基线 */
+header{display:grid !important;grid-template-columns:1fr auto;grid-template-rows:auto auto;
+  align-items:baseline;row-gap:0;column-gap:40px;padding:26px 40px 20px;border-bottom:2px solid var(--line)}
+header h1{grid-column:1;grid-row:1;margin:0}
+header .clock{grid-column:2;grid-row:1;justify-self:end;margin:0}
+header .eyebrow{grid-column:1;grid-row:2;margin:-18px 0 0 0;align-self:start}
+header .hmeta{grid-column:2;grid-row:2;justify-self:end;align-self:start;margin:-18px 0 0 0}
+
+/* 背景水印：管线走向，纯装饰 */
+.wm{position:absolute;left:0;top:0;width:1920px;height:1080px;opacity:.13;pointer-events:none;z-index:0}
+:root{
+  --ink:#12212A; --muted:#54676E; --faint:#7A8C93;
+  --line:#D5DFE2; --line-soft:#E6EDEF;
+  --paper:#F4F7F8; --cell:#FFFFFF;
+  --safe:#96650F; --ice:#1B7394;
+  --fs:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0C1416}
+body{font-family:var(--fs);color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;top:0;left:0;width:1920px;height:1080px;background:var(--paper);transform-origin:top left;-webkit-transform-origin:top left;
+  display:flex;flex-direction:column;
+  background-image:radial-gradient(1200px 500px at 92% -8%, rgba(27,115,148,.06), transparent 62%);}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---- 顶栏 ---- */
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;padding:26px 40px 20px;border-bottom:2px solid var(--line)}
+.eyebrow{font-size:15px;letter-spacing:.16em;color:var(--faint);font-weight:500;margin-bottom:8px}
+h1{margin:0;font-size:42px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.hint{margin:8px 0 0;font-size:17px;line-height:1.35;color:var(--faint);letter-spacing:.01em}
+.hint b{color:#8A5B00;font-weight:600}
+.hright{text-align:right;white-space:nowrap}
+.clock{font-size:56px;font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.hmeta{margin-top:10px;font-size:15px;color:var(--muted);display:flex;gap:18px;justify-content:flex-end;align-items:center}
+.live{display:inline-flex;align-items:center;gap:7px}
+.live i{width:8px;height:8px;border-radius:50%;background:#2C7A54;display:inline-block}
+.live.off i{background:#8A6516}
+
+/* ---- 表格 ---- */
+.board{flex:1;display:flex;flex-direction:column;padding:0 24px 0 40px}
+.headrow{display:grid;grid-template-columns:214px repeat(7,1fr);align-items:end;padding:12px 0 8px;border-bottom:1px solid var(--line)}
+.headrow .hcell.tr{border-left:1px dashed #C6D2D6;padding-left:6px}
+.row .dcell.tr{border-left:1px dashed #C6D2D6}
+.headrow .corner{font-size:14px;color:var(--faint);letter-spacing:.08em}
+.hcell{text-align:center;font-size:15px;color:var(--muted);line-height:1.35;padding-bottom:2px}
+.hcell b{display:block;font-size:17px;font-weight:500;color:var(--ink)}
+.hcell.today b{color:var(--safe)}
+.hcell.today{position:relative}
+.row{display:grid;grid-template-columns:214px repeat(7,1fr);align-items:stretch;border-bottom:1px solid var(--line-soft);flex:1}
+.row:last-child{border-bottom:2px solid var(--line)}
+.camp{display:flex;flex-direction:column;justify-content:center;padding-right:10px;min-width:0}
+.camp .en{font-size:25px;font-weight:700;line-height:1.15;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camp .cns{font-size:16px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camp .area{font-size:15px;color:var(--faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcell{border-left:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px}
+.dcell.today{background:rgba(233,185,73,.09);box-shadow:inset 2px 0 0 rgba(150,101,15,.55), inset -1px 0 0 rgba(150,101,15,.35)}
+.dcell .dd{font-size:15px;color:var(--faint);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.dcell .mid{display:flex;align-items:center;justify-content:center}
+.dcell .t{font-size:22px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
+.dcell .t span{font-size:18px;color:var(--muted);font-weight:500}
+.dcell .wx{font-size:17px;color:var(--muted);line-height:1.2}
+.dcell .wx.snow{color:var(--ice);font-weight:700}
+.dcell .wx.wind{color:var(--safe);font-weight:700}
+.dcell .wx.fog{color:#6B6B7A}
+.dcell svg{display:block;color:var(--ice);opacity:.9}
+
+
+/* ---- 右侧新闻 ---- */
+.mid{flex:1;display:flex;min-height:0}
+.lcol{width:1016px;display:flex;flex-direction:column;min-width:0}
+.ncol{flex:1;min-width:0;border-left:2px solid var(--line);padding:18px 30px 14px 30px;display:flex;flex-direction:column;
+      background:linear-gradient(180deg,#FFFFFF 0%, #FAFCFC 100%)}
+.ncols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding-top:4px}
+ .nsec{display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 22px}
+.nsec:first-child{padding-left:0}
+.nsec:not(:first-child){border-left:1px solid #DDE6E9}
+.nsec:last-child{padding-right:0}
+.nsec-h{font-size:15px;font-weight:700;color:#0F3B4A;letter-spacing:.02em;display:flex;align-items:baseline;justify-content:space-between}
+.nsec-h em{font-style:normal;font-size:12px;font-weight:500;color:var(--faint)}
+.nlist{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:4px 0 2px}
+.ni{min-width:0}
+.nmeta{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.ntm{font-size:12px;color:var(--faint)}
+.ntag{font-size:10.5px;color:#0F3B4A;background:#E6EFF2;border-radius:2px;padding:1px 5px;letter-spacing:.02em}
+.nt{font-size:19px;line-height:1.38;color:#12212A;font-weight:500;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---- 底栏 ---- */
+footer{padding:12px 40px 14px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:flex-end;gap:30px}
+.legend{font-size:15px;color:var(--faint);text-align:right;line-height:1.6;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg class="wm" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#0F3B4A" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 1605.00 150.00 L 1328.98 174.19 L 1050.40 236.60 L 735.74 410.87 L 487.51 636.71 L 175.00 835.55"/></g><g fill="none" stroke="#0F3B4A" stroke-width="3.4"><circle cx="1605.00" cy="150.00" r="22.0"/><circle cx="1605.00" cy="150.00" r="13.6"/><circle cx="1328.98" cy="174.19" r="17.0"/><circle cx="1328.98" cy="174.19" r="10.5"/><circle cx="1050.40" cy="236.60" r="17.0"/><circle cx="1050.40" cy="236.60" r="10.5"/><circle cx="735.74" cy="410.87" r="17.0"/><circle cx="735.74" cy="410.87" r="10.5"/><circle cx="487.51" cy="636.71" r="17.0"/><circle cx="487.51" cy="636.71" r="10.5"/><circle cx="175.00" cy="835.55" r="22.0"/><circle cx="175.00" cy="835.55" r="13.6"/></g><g fill="#0F3B4A" stroke="none"><circle cx="1605.00" cy="150.00" r="6.4"/><circle cx="1328.98" cy="174.19" r="5.0"/><circle cx="1050.40" cy="236.60" r="5.0"/><circle cx="735.74" cy="410.87" r="5.0"/><circle cx="487.51" cy="636.71" r="5.0"/><circle cx="175.00" cy="835.55" r="6.4"/></g></svg>
+    <header>
+    <h1>天气 新闻</h1>
+    <div class="clock num" id="clock">--:--</div>
+    <div class="eyebrow">MONGOLIA CRUDE OIL PIPELINE PROJECT</div>
+    <div class="hmeta">
+      <span class="live off" id="liveTag"><i></i><span id="liveText">预报快照</span></span>
+      <span>更新 <b id="updTime" class="num" style="font-weight:500;color:#12212A">—</b></span>
+      <span>数据 Open-Meteo</span>
+    </div>
+  </header>
+
+  <div class="mid">
+    <div class="lcol">
+      <div class="board">
+        <div class="headrow" id="headRow"></div>
+        <div id="rows" style="display:flex;flex-direction:column;flex:1"></div>
+      </div>
+      <footer>
+        <div class="legend">温度＝最高／最低（℃）　天气每天 08:00 自动更新　本屏仅呈现气象信息，作业要求以 HSE 部门规程为准</div>
+      </footer>
+    </div>
+  <aside class="ncol" id="newsCol">
+    <div class="ncols"><div class="nsec"><div class="nlist"><div class="ni"><div class="nt">矿区排班争议：有人指 20 天在岗／10 天休息新班制未与矿工协商即推行</div></div><div class="ni"><div class="nt">民用燃料配给收紧：12 月 6 日起每户限购 14 袋半焦</div></div><div class="ni"><div class="nt">《反高利贷法》草案提交议会：民间借贷利率与催收拟纳入监管</div></div><div class="ni"><div class="nt">蒙古企业家拟进军中亚：与哈萨克斯坦谈羊毛羊绒、皮革与肉类出口</div></div><div class="ni"><div class="nt">2027 年税改：整体减税 1.3 万亿图格里克，增值税登记门槛由 5000 万提到 4 亿</div></div><div class="ni"><div class="nt">12 月雪灾展望：18% 牧区“极重”、28% “重”，南戈壁等五省最紧</div></div><div class="ni"><div class="nt">议长设协商委员会：各党达成政治稳定共识，年内将推动解决经济困难法案</div></div><div class="ni"><div class="nt">Starlink Mobile 卫星直连手机服务在蒙古首次试用</div></div><div class="ni"><div class="nt">俄罗斯将航空煤油出口禁令延至 2027 年 3 月：航空燃油成本承压</div></div></div></div><div class="nsec"><div class="nlist"><div class="ni"><div class="nt">国家道路安全委员会：2027 定为“安全带年”，拟推十年规划</div></div><div class="ni"><div class="nt">边境提醒：中国对枪支弹药管制严格，过境旅客切勿携带</div></div><div class="ni"><div class="nt">扎门乌德—二连站间出口货运列车交换增至每周 16–17 列</div></div><div class="ni"><div class="nt">全国 78% 国土已被积雪覆盖，较前十日增加六成</div></div><div class="ni"><div class="nt">总理：戈壁地区供水问题列为最优先事项</div></div><div class="ni"><div class="nt">戈壁深井 63.2% 氟超标：东戈壁等地饮水仍不达标，矿区靠企业除氟系统</div></div><div class="ni"><div class="nt">扎门乌德区域物流中心今年将处理 11.1 万标箱</div></div><div class="ni"><div class="nt">扎门乌德将设电动货车“绿色通道”，全国首个电动重卡充电站落地</div></div><div class="ni"><div class="nt">总理在赛音山达开“直接问总理”座谈会：2027 年抵押贷款 50% 投向地方</div></div></div></div><div class="nsec"><div class="nlist"><div class="ni"><div class="nt">明年公共交通新增 15 条公交线路</div></div><div class="ni"><div class="nt">首都火灾起火原因 37.2% 为电气使用与安装不当</div></div><div class="ni"><div class="nt">市长：2027 年空气污染降 11%，私人车辆平均车速由 8 提到 11 公里/小时</div></div><div class="ni"><div class="nt">“冬季食品展销”延长至 12 月 1 日：中央体育场集中供应肉与面粉</div></div><div class="ni"><div class="nt">总理开 21 省越冬会议：落实率仅五成，肉类储备 60%，要求按期完成</div></div><div class="ni"><div class="nt">首都市长提交 2027 预算草案：收入 4.6 万亿、精简千个岗位、自筹比例提到 10%</div></div><div class="ni"><div class="nt">住房预订防骗系统上线：e-burtgel 与 Urban.gov.mn 打通核验</div></div><div class="ni"><div class="nt">UBCTS：12月1日起电费改由新账户收取，六区与营地用户须重新绑定</div></div><div class="ni"><div class="nt">乌兰巴托为棚户区 800 户配储电式小型光伏，另推住宅保温与电暖器补贴</div></div></div></div></div>
+  </aside>
+  </div>
+</div>
+
+<script id="snapshot" type="application/json">[{"latitude": 46.924427, "longitude": 116.25607, "generationtime_ms": 0.6078481674194336, "utc_offset_seconds": 28800, "timezone": "Asia/Ulaanbaatar", "timezone_abbreviation": "GMT+8", "elevation": 633, "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C", "precipitation_probability_max": "%", "snowfall_sum": "cm", "precipitation_sum": "mm", "wind_speed_10m_max": "km/h", "wind_gusts_10m_max": "km/h", "weather_code": "wmo code"}, "daily": {"time": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"], "temperature_2m_max": [-8.1, -10.7, -4.5, -4.4, -10.5, -16.1, -15.6], "temperature_2m_min": [-16.4, -19.3, -16.5, -14.3, -21.4, -22.5, -22.5], "precipitation_probability_max": [0, 0, 25, 25, 18, 0, 0], "snowfall_sum": [0, 0, 0.21, 0.14, 0.63, 0, 0], "precipitation_sum": [0, 0, 0.3, 0.2, 0.9, 0, 0], "wind_speed_10m_max": [15.3, 10.2, 27, 24.8, 15.8, 5.9, 9.6], "wind_gusts_10m_max": [24.5, 15.5, 41.4, 38.5, 25.9, 10.1, 16.6], "weather_code": [2, 2, 73, 71, 71, 1, 3]}}, {"latitude": 46.924427, "longitude": 115.089134, "generationtime_ms": 0.8862018585205078, "utc_offset_seconds": 28800, "timezone": "Asia/Ulaanbaatar", "timezone_abbreviation": "GMT+8", "elevation": 972, "location_id": 1, "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C", "precipitation_probability_max": "%", "snowfall_sum": "cm", "precipitation_sum": "mm", "wind_speed_10m_max": "km/h", "wind_gusts_10m_max": "km/h", "weather_code": "wmo code"}, "daily": {"time": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"], "temperature_2m_max": [-12, -12.5, -6.6, -6.9, -13.2, -16.8, -15.4], "temperature_2m_min": [-16.5, -16.8, -16.1, -15.1, -20.3, -21.1, -21.9], "precipitation_probability_max": [0, 0, 10, 9, 31, 0, 0], "snowfall_sum": [0, 0, 0.21, 0.14, 1.05, 0, 0], "precipitation_sum": [0, 0, 0.3, 0.2, 1.5, 0, 0], "wind_speed_10m_max": [20.9, 14.8, 32.1, 35.3, 18.8, 10.7, 21.7], "wind_gusts_10m_max": [33.8, 24.1, 50.8, 56.5, 31, 18.7, 36], "weather_code": [2, 1, 71, 71, 71, 3, 3]}}, {"latitude": 46.71353, "longitude": 113.95161, "generationtime_ms": 0.7711648941040039, "utc_offset_seconds": 28800, "timezone": "Asia/Ulaanbaatar", "timezone_abbreviation": "GMT+8", "elevation": 866, "location_id": 2, "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C", "precipitation_probability_max": "%", "snowfall_sum": "cm", "precipitation_sum": "mm", "wind_speed_10m_max": "km/h", "wind_gusts_10m_max": "km/h", "weather_code": "wmo code"}, "daily": {"time": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"], "temperature_2m_max": [-8.9, -9.5, -5, -5.3, -11.5, -15.3, -14], "temperature_2m_min": [-16.3, -19, -16.8, -14.1, -21.3, -22, -24], "precipitation_probability_max": [0, 0, 16, 14, 30, 0, 0], "snowfall_sum": [0, 0, 0.14, 0.07, 1.26, 0, 0], "precipitation_sum": [0, 0, 0.2, 0.1, 1.8, 0, 0], "wind_speed_10m_max": [17.8, 14.6, 30.2, 27.4, 24.2, 14.8, 17.7], "wind_gusts_10m_max": [30.2, 21.2, 47.2, 46.1, 37.4, 22.3, 32], "weather_code": [3, 2, 71, 71, 71, 3, 3]}}, {"latitude": 46.22144, "longitude": 112.67942, "generationtime_ms": 1.0917186737060547, "utc_offset_seconds": 28800, "timezone": "Asia/Ulaanbaatar", "timezone_abbreviation": "GMT+8", "elevation": 961, "location_id": 3, "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C", "precipitation_probability_max": "%", "snowfall_sum": "cm", "precipitation_sum": "mm", "wind_speed_10m_max": "km/h", "wind_gusts_10m_max": "km/h", "weather_code": "wmo code"}, "daily": {"time": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"], "temperature_2m_max": [-8.9, -10, -4.9, -4.9, -9.5, -11.5, -13.7], "temperature_2m_min": [-17.2, -17.5, -16.5, -13.7, -15.4, -19.2, -22.9], "precipitation_probability_max": [0, 0, 14, 11, 25, 2, 0], "snowfall_sum": [0, 0, 0.07, 0, 1.05, 0, 0.42], "precipitation_sum": [0, 0, 0.1, 0, 1.5, 0, 0.6], "wind_speed_10m_max": [11.8, 9.5, 32.1, 20.1, 23.5, 18.5, 11.8], "wind_gusts_10m_max": [22.3, 18.7, 49.3, 31, 38.2, 32, 24.1], "weather_code": [3, 3, 71, 3, 71, 3, 71]}}, {"latitude": 45.58875, "longitude": 111.65094, "generationtime_ms": 0.6160736083984375, "utc_offset_seconds": 28800, "timezone": "Asia/Ulaanbaatar", "timezone_abbreviation": "GMT+8", "elevation": 943, "location_id": 4, "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C", "precipitation_probability_max": "%", "snowfall_sum": "cm", "precipitation_sum": "mm", "wind_speed_10m_max": "km/h", "wind_gusts_10m_max": "km/h", "weather_code": "wmo code"}, "daily": {"time": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"], "temperature_2m_max": [-6.7, -8.1, -3.5, -4.3, -7.5, -10.9, -10.9], "temperature_2m_min": [-16, -15.9, -17.3, -11.9, -13.5, -17.4, -21], "precipitation_probability_max": [8, 10, 12, 25, 31, 0, 0], "snowfall_sum": [0, 0, 0.14, 0.21, 0.84, 0, 0.42], "precipitation_sum": [0, 0, 0.1, 0.3, 1.2, 0, 0.6], "wind_speed_10m_max": [9.2, 14.3, 28.4, 25.7, 18.7, 18.5, 12.1], "wind_gusts_10m_max": [18, 24.1, 43.2, 37.1, 27.4, 27.4, 24.8], "weather_code": [3, 3, 71, 71, 71, 3, 71]}}, {"latitude": 45.02636, "longitude": 110.403725, "generationtime_ms": 0.5664825439453125, "utc_offset_seconds": 28800, "timezone": "Asia/Ulaanbaatar", "timezone_abbreviation": "GMT+8", "elevation": 961, "location_id": 5, "daily_units": {"time": "iso8601", "temperature_2m_max": "°C", "temperature_2m_min": "°C", "precipitation_probability_max": "%", "snowfall_sum": "cm", "precipitation_sum": "mm", "wind_speed_10m_max": "km/h", "wind_gusts_10m_max": "km/h", "weather_code": "wmo code"}, "daily": {"time": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"], "temperature_2m_max": [-6, -9.6, -2.6, -4.3, -8, -10.5, -10.5], "temperature_2m_min": [-13.7, -15.6, -16.6, -12.1, -15.5, -16.1, -19], "precipitation_probability_max": [37, 65, 2, 45, 40, 0, 0], "snowfall_sum": [0.42, 0.49, 0, 0.84, 0.42, 0, 0], "precipitation_sum": [0.6, 0.7, 0, 1.2, 0.6, 0, 0], "wind_speed_10m_max": [11.1, 12.7, 32.3, 20.9, 20, 11.6, 18.4], "wind_gusts_10m_max": [20.5, 20.2, 52.2, 33.1, 32, 22, 34.2], "weather_code": [71, 71, 3, 73, 71, 3, 45]}}]</script>
+<script>
+(function(){
+"use strict";
+
+var STATIONS = [
+  {en:"Initial station", cn:"起始站", area:"Dornod · Matad", km:0, lat:46.957527, lon:116.213779},
+  {en:"IPHS1", cn:"中间泵站 1", area:"Dornod · Matad 南", km:89.1, lat:46.888846, lon:115.083844},
+  {en:"IPHS2", cn:"中间泵站 2", area:"Sukhbaatar · Baruun-Urt 东", km:179.8, lat:46.711590, lon:113.943397},
+  {en:"IPHS3", cn:"中间泵站 3", area:"Sukhbaatar · Khalzan", km:295.3, lat:46.216705, lon:112.655263},
+  {en:"IPHS4", cn:"中间泵站 4", area:"Sukhbaatar · Bayandelger", km:403.4, lat:45.575365, lon:111.639086},
+  {en:"Terminal station", cn:"末站", area:"Dornogovi · Sainshand", km:525.7, lat:45.010717, lon:110.359754}
+];
+var SNAPSHOT_TIME = "2026-12-01 07:55";
+var WD = ["周日","周一","周二","周三","周四","周五","周六"];
+var DAYS = 7;
+
+function pad(n){ return n<10 ? "0"+n : ""+n; }
+function round1(v){ return Math.round(v*10)/10; }
+function parseDate(s){ var p=s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function md(s){ return pad(+s.slice(5,7)) + "." + pad(+s.slice(8,10)); }
+
+function snowProbOf(pp, tmax, tmin){
+  if(!pp) return 0;
+  var mean = (tmax + tmin) / 2;
+  var coef = mean <= -3 ? 1.0 : (mean <= 1 ? 0.85 : (mean <= 3 ? 0.5 : 0.15));
+  return Math.round(pp * coef);
+}
+function icon(code, size){
+  var s = size || 26;
+  var cloud = '<path d="M6.2 17.5h9.6a3.3 3.3 0 0 0 .3-6.6 4.6 4.6 0 0 0-8.8-1.2 3.4 3.4 0 0 0-1.1 7.8z"/>';
+  var body = "";
+  if(code === 0 || code === 1){
+    body = '<circle cx="12" cy="12" r="3.9"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>';
+  } else if(code === 2){
+    body = '<circle cx="8.6" cy="8.8" r="3"/><path d="M8.6 3.6v1.6M3.4 8.8H5M4.2 4.4l1.1 1.1M5.3 12.1l1.1-1.1"/>' + cloud;
+  } else if(code === 3){
+    body = cloud;
+  } else if(code === 45 || code === 48){
+    body = '<path d="M4 9h16M6 13h14M3 17h13"/>';
+  } else if(code >= 95){
+    body = cloud + '<path d="M11 18l-1.6 3h3"/>';
+  } else if((code >= 71 && code <= 77) || code === 85 || code === 86){
+    body = cloud + '<path d="M8 20.2h.01M12 20.2h.01M16 20.2h.01" stroke-width="2.4" stroke-linecap="round"/>';
+  } else if(code >= 51){
+    body = cloud + '<path d="M9 19.6l-1 2.4M13 19.6l-1 2.4M17 19.6l-1 2.4"/>';
+  } else { body = cloud; }
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
+}
+
+
+function wxOf(d){
+  var c = d.code, g = d.gust || 0;
+  if(d.snow >= 0.5) return {text:"中雪", kind:"snow"};
+  if(d.snow > 0)    return {text:"小雪", kind:"snow"};
+  if((c>=71&&c<=77)||c===85||c===86) return {text:"阵雪", kind:"snow"};
+  if(c>=51&&c<=67)  return {text:"小雨", kind:"rain"};
+  if(c>=80&&c<=82)  return {text:"阵雨", kind:"rain"};
+  if(c===45||c===48) return {text:"雾", kind:"fog"};
+  if(g>=50)         return {text:"大风", kind:"wind"};
+  if(c===3)         return {text:"阴", kind:"cloud"};
+  if(c===2)         return {text:"多云", kind:"cloud"};
+  return {text:"晴", kind:"clear"};
+}
+var state = { data:null, live:false, time:SNAPSHOT_TIME };
+
+function series(){
+  return STATIONS.map(function(st, c){
+    var loc = state.data[c], d = loc.daily;
+    return {
+      st: st,
+      days: d.time.slice(0, DAYS).map(function(t, i){
+        var tmax = d.temperature_2m_max[i], tmin = d.temperature_2m_min[i];
+        return {
+          date: t, tmax: tmax, tmin: tmin,
+          sp: snowProbOf(d.precipitation_probability_max[i], tmax, tmin),
+          snow: d.snowfall_sum[i] || 0,
+          gust: d.wind_gusts_10m_max[i] || 0,
+          code: d.weather_code[i]
+        };
+      })
+    };
+  });
+}
+
+function render(){
+  var S = series();
+  var dates = S[0].days.slice(0, 7).map(function(d){ return d.date; });
+
+  document.getElementById("headRow").innerHTML =
+    '<div class="corner">营地 / 日期</div>' +
+    dates.map(function(dt, i){
+      var w = WD[parseDate(dt).getDay()];
+      return '<div class="hcell' + (i===0 ? " today" : "") + '"><b class="num">'+md(dt)+'</b>'+w+(i===0 ? ' 今天' : '')+'</div>';
+    }).join("");
+
+  document.getElementById("rows").innerHTML = S.map(function(c){
+    return '<div class="row">'+
+      '<div class="camp">'+
+        '<div class="en">'+c.st.en+'</div>'+
+        '<div class="cns">'+c.st.cn+'　km '+Math.round(c.st.km)+'</div>'+
+        '<div class="area">'+c.st.area+'</div>'+
+      '</div>'+
+      c.days.slice(0, 7).map(function(d, i){
+        var w = wxOf(d);
+        return '<div class="dcell'+(i===0?" today":"")+'">'+
+          '<div class="mid">'+icon(d.code, 30)+'</div>'+
+          '<div class="t num">'+Math.round(d.tmax)+'°<span>/'+Math.round(d.tmin)+'°</span></div>'+
+          '<div class="wx '+w.kind+'">'+w.text+'</div>'+
+        '</div>';
+      }).join("")+
+    '</div>';
+  }).join("");
+
+  document.getElementById("updTime").textContent = state.time;
+  document.getElementById("liveText").textContent = state.live ? "实时数据" : "预报快照";
+  document.getElementById("liveTag").className = "live" + (state.live ? "" : " off");
+}
+
+/* 时钟 */
+function tick(){
+  var n = new Date();
+  document.getElementById("clock").textContent = pad(n.getHours())+":"+pad(n.getMinutes());
+}
+tick(); setInterval(tick, 15000);
+
+/* 整屏自适应：1920×1080 舞台缩放到任意 16:9 屏 */
+/* 适配：兼容老内核电视浏览器（不认 transform 时退 zoom；视口上报偏大时用屏幕尺寸校正） */
+function viewport(){
+  var w = window.innerWidth || document.documentElement.clientWidth || 0;
+  var h = window.innerHeight || document.documentElement.clientHeight || 0;
+  var vv = window.visualViewport;
+  if(vv && vv.width && vv.height){ w = Math.min(w || vv.width, vv.width); h = Math.min(h || vv.height, vv.height); }
+  var sw = (window.screen && screen.width) || 0, sh = (window.screen && screen.height) || 0;
+  if(sw && w > sw * 1.04){ w = sw; }        /* 上报值明显大于物理屏幕 → 用屏幕兜底 */
+  if(sh && h > sh * 1.04){ h = sh; }
+  if(!w || !h){ w = 1920; h = 1080; }
+  return { w: w, h: h };
+}
+function fit(){
+  var vp = viewport(), st = document.getElementById("stage");
+  if(!st) return;
+  var s = Math.min(vp.w / 1920, vp.h / 1080);
+  if(!(s > 0)) s = 1;
+  var sty = st.style;
+  st.setAttribute("data-scale", s.toFixed(4));
+  sty.transformOrigin = "top left";
+  sty.webkitTransformOrigin = "top left";
+  sty.transform = "scale(" + s + ")";
+  sty.webkitTransform = "scale(" + s + ")";
+  if(!(("transform" in sty) || ("webkitTransform" in sty))){   /* 极老内核：用 zoom */
+    sty.zoom = s;
+    var z = /MSIE/.test(navigator.userAgent) ? 1 : 1;
+    sty.left = Math.max(0, (vp.w - 1920 * s * z) / 2) + "px";
+    sty.top  = Math.max(0, (vp.h - 1080 * s * z) / 2) + "px";
+  } else {
+    sty.left = Math.max(0, (vp.w - 1920 * s) / 2) + "px";
+    sty.top  = Math.max(0, (vp.h - 1080 * s) / 2) + "px";
+  }
+}
+function refit(){ fit(); }
+if(window.addEventListener){
+  window.addEventListener("resize", refit);
+  window.addEventListener("orientationchange", refit);
+  try{ document.addEventListener("fullscreenchange", refit); document.addEventListener("webkitfullscreenchange", refit); }catch(e){}
+}
+fit();
+setTimeout(refit, 80); setTimeout(refit, 600); setTimeout(refit, 2000);
+setInterval(refit, 8000);
+
+/* 诊断：链接后加 ?diag=1 时，左下角显示视口数值与当前缩放，便于排查显示不全 */
+if(String(location.search).indexOf("diag") >= 0){
+  var d = document.createElement("div");
+  d.id = "diag";
+  d.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99;background:#000;color:#7CFC00;font:12px/1.5 monospace;padding:6px 9px;white-space:pre;opacity:.88;border-radius:3px";
+  document.body.appendChild(d);
+  document.getElementById("stage").style.outline = "2px solid #FF3B30";
+  setInterval(function(){
+    var vp = viewport();
+    var st = document.getElementById("stage");
+    d.textContent = "inner " + window.innerWidth + "x" + window.innerHeight +
+      "\nclient " + document.documentElement.clientWidth + "x" + document.documentElement.clientHeight +
+      "\nscreen " + (screen.width||0) + "x" + (screen.height||0) +
+      "\ndpr " + (window.devicePixelRatio||1) +
+      "\nused " + vp.w + "x" + vp.h + "  scale " + (st.getAttribute("data-scale")||"-") + "\nfails " + fails;
+  }, 1000);
+}
+
+/* 数据 */
+var API = "https://api.open-meteo.com/v1/forecast?latitude=" +
+  STATIONS.map(function(s){ return s.lat; }).join(",") + "&longitude=" +
+  STATIONS.map(function(s){ return s.lon; }).join(",") +
+  "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,weather_code" +
+  "&timezone=Asia%2FUlaanbaatar&forecast_days=" + DAYS;
+
+function stamp(){
+  var n = new Date();
+  return n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate())+" "+pad(n.getHours())+":"+pad(n.getMinutes());
+}
+/* 取数：优先 fetch，老内核（部分电视浏览器）退回 XMLHttpRequest */
+function httpGetJSON(url, ok, err){
+  if(typeof fetch === "function"){
+    var ac = (typeof AbortController === "function") ? new AbortController() : null;
+    var to = setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} }, 12000);
+    function fin(){ clearTimeout(to); }
+    fetch(url, {cache:"no-store", signal: ac ? ac.signal : undefined}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
+    }).then(function(j){ fin(); ok(j); }).catch(function(e){ fin(); err(e); });
+    return;
+  }
+  try{
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", url, true);
+    xhr.timeout = 15000;
+    xhr.onreadystatechange = function(){
+      if(xhr.readyState !== 4) return;
+      if(xhr.status >= 200 && xhr.status < 300){
+        try{ ok(JSON.parse(xhr.responseText)); }catch(e){ err(e); }
+      } else { err(new Error("HTTP "+xhr.status)); }
+    };
+    xhr.ontimeout = function(){ err(new Error("timeout")); };
+    xhr.onerror = function(){ err(new Error("network")); };
+    xhr.send();
+  }catch(e){ err(e); }
+}
+
+var fails = 0;
+function pull(){
+  var url = API + "&_ts=" + Date.now();   /* 缓存戳：防止电视浏览器缓存旧接口返回 */
+  httpGetJSON(url, function(json){
+    if(!Array.isArray(json) || json.length !== 6){ fails++; return; }
+    state.data = json; state.live = true; state.time = stamp();
+    state.lastOkTs = Date.now(); fails = 0;
+    render();
+  }, function(){ fails++; retryPull(); });
+}
+
+/* 失败自动补拉：不限次数，间隔封顶 60 秒（断网/超时后自己恢复，不用人上遥控器） */
+var retryTimer = null;
+function retryPull(){
+  if(retryTimer) return;
+  var d = Math.min(60000, 3000 * (fails || 1));
+  retryTimer = setTimeout(function(){ retryTimer = null; pull(); }, d);
+}
+
+/* 网络自愈（__netGuard）：断网期间保持现有画面，只做补拉重试；
+   确认网络恢复后才补拉数据，绝不整页重载（重载会落到浏览器错误页，遥控器回不去） */
+(function(){
+  if(window.__netGuard) return; window.__netGuard = 1;
+  function probe(cb){
+    try{
+      var ac = (typeof AbortController === "function") ? new AbortController() : null;
+      var to = setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} }, 8000);
+      fetch("assets/news.json?ts=" + Date.now(), {cache:"no-store", signal: ac ? ac.signal : undefined})
+        .then(function(r){ clearTimeout(to); cb(!!(r && r.ok)); })
+        .catch(function(){ clearTimeout(to); cb(false); });
+    }catch(e){ cb(false); }
+  }
+  function softRefresh(){
+    try{ if(typeof retryTimer !== "undefined") retryTimer = null; }catch(e){}
+    try{ if(typeof pull === "function") pull(); }catch(e){}
+    try{ if(typeof refreshNews === "function") refreshNews(); }catch(e){}
+  }
+  function health(){
+    if(!navigator.onLine){ return; }                 /* 断网中：只等 online 事件 */
+    probe(function(alive){
+      if(!alive) return;                              /* 还没连上：下一轮再试 */
+      var st = (window.state && state.lastOkTs) ? state.lastOkTs : 0;
+      if(!st || (Date.now() - st) / 60000 > 20){ softRefresh(); }
+    });
+  }
+  window.addEventListener("online", function(){ setTimeout(health, 3000); });
+  window.addEventListener("offline", function(){ try{ if(typeof retryTimer !== "undefined") retryTimer = null; }catch(e){} });
+  setInterval(health, 3 * 60 * 1000);
+  setTimeout(health, 45 * 1000);
+})();
+
+/* 页面回到前台（遥控/唤醒）立刻补拉一次 */
+try{
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) pull(); });
+  window.addEventListener("focus", pull);
+}catch(e){}
+
+try{
+  state.data = JSON.parse(document.getElementById("snapshot").textContent);
+  if(!Array.isArray(state.data) || state.data.length !== 6) throw new Error("bad");
+  render();
+}catch(e){
+  document.getElementById("summary").textContent = "数据未载入，等待网络恢复后自动重试";
+}
+
+pull();
+/* 刷新节拍：每天 08:00 拉一次（大雪季网络不稳，5 分钟一次容易超时白屏） */
+(function(){
+  function msToNext(h, m){
+    var n = new Date();
+    var t = new Date(n.getFullYear(), n.getMonth(), n.getDate(), h, m, 0, 0);
+    if(t <= n) t.setDate(t.getDate() + 1);
+    return t - n;
+  }
+  function plan(){
+    setTimeout(function(){
+      try{ if(typeof pull === "function") pull(); }catch(e){}
+      try{ if(typeof refreshNews === "function") refreshNews(); }catch(e){}
+      plan();
+    }, msToNext(8, 0));
+  }
+  plan();
+})();
+/* 兜底：定时器被电视浏览器节流时，超过 8 小时没更新才补拉一次，不做整页刷屏 */
+var lastPullAt = Date.now();
+(function(){ var _p = pull; pull = function(){ lastPullAt = Date.now(); _p(); }; })();
+setInterval(function(){
+  if(Date.now() - lastPullAt > 8 * 60 * 60 * 1000){ lastPullAt = Date.now(); try{ pull(); }catch(e){} }
+}, 5 * 60 * 1000);
+/* 跨天守护：只有“新一天已开始、屏上还是昨天数据”时才重载一次 */
+(function(){
+  var lastReload = 0;
+  function todayStr(){
+    var n = new Date(), p = function(v){ return (v < 10 ? "0" : "") + v; };
+    return n.getFullYear() + "-" + p(n.getMonth() + 1) + "-" + p(n.getDate());
+  }
+  function bustReload(){
+    if (Date.now() - lastReload < 60 * 60 * 1000) return;
+    lastReload = Date.now();
+    try{ location.reload(); }catch(e){ location.href = location.href; }
+  }
+  setInterval(function(){
+    try{
+      var t = (window.state && state.time) ? String(state.time) : "";
+      if (!t) return;
+      var staleDay = t.slice(0, 10) !== todayStr();
+      if (staleDay) bustReload();
+    }catch(e){}
+  }, 30 * 60 * 1000);
+})();
+
+/* ---- 新闻：与天气同一个 5 分钟节拍，重新读取 news.json ---- */
+var NEWS_SECS = [["ind", "", 9], ["dg", "", 9], ["line", "", 9]];   /* 每栏最多 9 条 */
+var LINE_KW = ["东方省", "苏赫巴托尔", "苏赫巴托", "乔巴山", "巴伦乌尔特", "马塔德", "哈拉哈",
+               "Дорнод", "Сүхбаатар", "Чойбалсан", "Баруун-Урт", "Матад", "Халзан", "Баяндун"];
+function isLine(x){
+  var txt = String(x.t || "") + " " + String(x.s || "");
+  for (var i = 0; i < LINE_KW.length; i++) if (txt.indexOf(LINE_KW[i]) >= 0) return true;
+  return false;
+}
+function escNews(s){
+  return String(s == null ? "" : s).replace(/\(MISSING\)/g, "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+var ARCH = [];        /* 历史新闻池：当天条数不够 9 条时用来补位，新的在上、旧的在下 */
+function poolOf(items, arch, g){
+  var todaySorted, archSorted;
+  if (g === "line"){
+    var tp = items.filter(isLine).sort(byTPlain), tu = items.filter(function(x){ return x.g === "ub" && !isLine(x); }).sort(byTPlain);
+    var ap = arch.filter(isLine).sort(byTPlain), au = arch.filter(function(x){ return x.g === "ub"; }).sort(byTPlain);
+    return tp.concat(tu).concat(ap).concat(au);
+  }
+  /* 管线省份稿件只在第三栏出现，避免同一标题跨栏重复 */
+  var keep = function(x){ return x.g === g && !isLine(x); };
+  todaySorted = items.filter(keep).sort(byTPlain);
+  archSorted  = arch.filter(keep).sort(byTPlain);
+  return todaySorted.concat(archSorted);
+}
+function byTPlain(a, b){
+  return String(b.ts || b.tm || "").localeCompare(String(a.ts || a.tm || ""));
+}
+
+function newsHTML(d){
+  var items = (d && d.items) || [];
+  /* 数据所属日期：只有"今天"的稿件才允许被头条标记顶到最上方，
+     过期的 top 标记一律失效，避免旧头条压住今天的大新闻 */
+  var dataDay = "";
+  items.forEach(function(x){ var d = String(x.ts || "").slice(0, 10); if (d > dataDay) dataDay = d; });
+  var byT = function(a, b){
+    var ta = (a.top && String(a.ts || "").slice(0, 10) === dataDay) ? 1 : 0;
+    var tb = (b.top && String(b.ts || "").slice(0, 10) === dataDay) ? 1 : 0;
+    if (ta !== tb) return tb - ta;
+    return String(b.ts || b.tm || "").localeCompare(String(a.ts || a.tm || ""));
+  };
+  var cols = NEWS_SECS.map(function(pair){
+    var g = pair[0], name = pair[1], cap = pair[2];
+    var arr = poolOf(items, ARCH, g), seen = {}, uniq = [];
+    arr.forEach(function(it){
+      var k = String(it.t || "");
+      if (!k || seen[k]) return;
+      seen[k] = 1; uniq.push(it);
+    });
+    arr = uniq.sort(byT);      /* 合并后统一按“当天 top + 时间倒序”重排 */
+    var rows = arr.slice(0, cap).map(function(it){
+      return '<div class="ni"><div class="nt">' + escNews(it.t) + '</div></div>';
+    }).join("");
+    return '<div class="nsec"><div class="nlist">' + rows + '</div></div>';
+  }).join("");
+  return '<div class="ncols">' + cols + '</div>';
+}
+var lastNewsAt = Date.now();
+function refreshNews(){
+  lastNewsAt = Date.now();
+  httpGetJSON("news_archive.json?_ts=" + Date.now(), function(a){
+    try{ ARCH = ((a && a.items) || []).filter(function(x){ return x && x.t; }); }catch(e){}
+  }, function(){});
+  httpGetJSON("news.json?_ts=" + Date.now(), function(d){
+    try{
+      if (!d || !d.items || !d.items.length) return;
+      var el = document.getElementById("newsCol");
+      if (el){ el.innerHTML = newsHTML(d); fitCols(el); }
+    }catch(e){}
+  }, function(){});
+}
+/* 按列高自动取舍：能放几条就放几条，不留空白、不裁半条 */
+function fitCols(root){
+  var secs = root.querySelectorAll(".nsec");
+  for (var s = 0; s < secs.length; s++){
+    var sec = secs[s], list = sec.querySelector(".nlist");
+    if (!list) continue;
+    var rows = list.querySelectorAll(".ni"), i;
+    /* 先按自然流排，量出能放几条（每条至少留 12px 呼吸位） */
+    list.style.display = "block";
+    list.style.flex = "0 0 auto";
+    list.style.height = "auto";
+    list.style.justifyContent = "";
+    for (i = 0; i < rows.length; i++) rows[i].style.display = "none";
+    var used = 0, H = sec.clientHeight, need = 14;   /* 每条之间至少留 14px */
+    for (i = 0; i < rows.length; i++){
+      rows[i].style.display = "";
+      var h = rows[i].getBoundingClientRect().height;
+      if (used + h + need > H - 4){
+        rows[i].style.display = "none";
+        break;
+      }
+      used += h + need;
+    }
+    /* 再让已选条目在整列内均匀分布，铺满不留白 */
+    list.style.display = "flex";
+    list.style.flex = "1 1 auto";
+    list.style.flexDirection = "column";
+    list.style.height = "auto";
+    list.style.justifyContent = "space-between";
+  }
+}
+function fitNow(){
+  try{ fitCols(document.getElementById("newsCol")); }catch(e){}
+}
+if (document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", fitNow);
+} else {
+  fitNow();
+}
+setTimeout(refreshNews, 1500);
+/* 刷新由页面尾部“每天 08:00”定时器统一驱动，这里不再自行起 5 分钟节拍 */
+
+/* 新闻兜底：定时器被节流时，超过 8 小时才补拉一次 */
+setInterval(function(){
+  if(Date.now() - lastNewsAt > 8 * 60 * 60 * 1000) refreshNews();
+}, 60 * 1000);
+try{
+  document.addEventListener("fullscreenchange", function(){ if(Date.now()-lastNewsAt > 4*60*60*1000) setTimeout(refreshNews, 300); });
+  document.addEventListener("webkitfullscreenchange", function(){ if(Date.now()-lastNewsAt > 4*60*60*1000) setTimeout(refreshNews, 300); });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden && Date.now()-lastNewsAt > 4*60*60*1000) refreshNews(); });
+  window.addEventListener("focus", function(){ if(Date.now()-lastNewsAt > 4*60*60*1000) refreshNews(); });
+}catch(e){}
+
+})();
+</script>
+</body>
+</html>
