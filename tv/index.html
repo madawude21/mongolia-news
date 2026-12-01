@@ -193,10 +193,11 @@ function icon(code, size){
 
 
 function wxOf(d){
-  var c = d.code, g = d.gust || 0;
-  if(d.snow >= 0.5) return {text:"中雪", kind:"snow"};
-  if(d.snow > 0)    return {text:"小雪", kind:"snow"};
-  if((c>=71&&c<=77)||c===85||c===86) return {text:"阵雪", kind:"snow"};
+  var c = d.code, g = d.gust || 0, pp = d.pp || 0;
+  /* 雪标签需与降水概率互相印证：把“日聚合的零星雪量”当晴天里的雪报出去是错的 */
+  if(d.snow >= 0.5 && pp >= 50) return {text:"中雪", kind:"snow"};
+  if(d.snow > 0.05 && pp >= 35)  return {text:"小雪", kind:"snow"};
+  if(((c>=71&&c<=77)||c===85||c===86) && pp >= 40) return {text:"阵雪", kind:"snow"};
   if(c>=51&&c<=67)  return {text:"小雨", kind:"rain"};
   if(c>=80&&c<=82)  return {text:"阵雨", kind:"rain"};
   if(c===45||c===48) return {text:"雾", kind:"fog"};
@@ -214,12 +215,14 @@ function series(){
       st: st,
       days: d.time.slice(0, DAYS).map(function(t, i){
         var tmax = d.temperature_2m_max[i], tmin = d.temperature_2m_min[i];
+        var cur = (i === 0 && loc.current) ? loc.current : null;
         return {
           date: t, tmax: tmax, tmin: tmin,
           sp: snowProbOf(d.precipitation_probability_max[i], tmax, tmin),
-          snow: d.snowfall_sum[i] || 0,
+          pp: d.precipitation_probability_max[i] || 0,
+          snow: cur ? (cur.snowfall || 0) : (d.snowfall_sum[i] || 0),
           gust: d.wind_gusts_10m_max[i] || 0,
-          code: d.weather_code[i]
+          code: cur ? cur.weather_code : d.weather_code[i]
         };
       })
     };
