@@ -193,18 +193,31 @@ function icon(code, size){
 
 
 function wxOf(d){
-  var c = d.code, g = d.gust || 0, pp = d.pp || 0;
-  /* 雪标签需与降水概率互相印证：把“日聚合的零星雪量”当晴天里的雪报出去是错的 */
-  if(d.snow >= 0.5 && pp >= 50) return {text:"中雪", kind:"snow"};
-  if(d.snow > 0.05 && pp >= 35)  return {text:"小雪", kind:"snow"};
-  if(((c>=71&&c<=77)||c===85||c===86) && pp >= 40) return {text:"阵雪", kind:"snow"};
-  if(c>=51&&c<=67)  return {text:"小雨", kind:"rain"};
-  if(c>=80&&c<=82)  return {text:"阵雨", kind:"rain"};
-  if(c===45||c===48) return {text:"雾", kind:"fog"};
-  if(g>=50)         return {text:"大风", kind:"wind"};
-  if(c===3)         return {text:"阴", kind:"cloud"};
-  if(c===2)         return {text:"多云", kind:"cloud"};
-  return {text:"晴", kind:"clear"};
+  /* 直接按数据源给出的 WMO 天气代码对照表翻译，不做任何自定义加权判断 */
+  var c = d.code;
+  if(c === 0) return {text:"晴", kind:"clear"};
+  if(c === 1) return {text:"晴间多云", kind:"clear"};
+  if(c === 2) return {text:"多云", kind:"cloud"};
+  if(c === 3) return {text:"阴", kind:"cloud"};
+  if(c === 45 || c === 48) return {text:"雾", kind:"fog"};
+  if(c === 51 || c === 53 || c === 55) return {text:"毛毛雨", kind:"rain"};
+  if(c === 56 || c === 57) return {text:"冻毛毛雨", kind:"rain"};
+  if(c === 61) return {text:"小雨", kind:"rain"};
+  if(c === 63) return {text:"中雨", kind:"rain"};
+  if(c === 65) return {text:"大雨", kind:"rain"};
+  if(c === 66 || c === 67) return {text:"冻雨", kind:"rain"};
+  if(c === 71) return {text:"小雪", kind:"snow"};
+  if(c === 73) return {text:"中雪", kind:"snow"};
+  if(c === 75) return {text:"大雪", kind:"snow"};
+  if(c === 77) return {text:"米雪", kind:"snow"};
+  if(c === 80) return {text:"小阵雨", kind:"rain"};
+  if(c === 81) return {text:"阵雨", kind:"rain"};
+  if(c === 82) return {text:"强阵雨", kind:"rain"};
+  if(c === 85) return {text:"小阵雪", kind:"snow"};
+  if(c === 86) return {text:"阵雪", kind:"snow"};
+  if(c === 95) return {text:"雷阵雨", kind:"rain"};
+  if(c === 96 || c === 99) return {text:"雷阵雨伴冰雹", kind:"rain"};
+  return {text:"未知", kind:"cloud"};
 }
 var state = { data:null, live:false, time:SNAPSHOT_TIME };
 
