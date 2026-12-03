@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="build-id" content="e6ba60782db9">
+<meta name="build-id" content="c4724c3cb522">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -641,7 +641,7 @@ try{
    任何一步失败都保留旧画面并稍后重试，绝不把大屏刷成白页。 */
 (function(){
   if(window.__verGuard) return; window.__verGuard = 1;
-  var BUILD = "e6ba60782db9";
+  var BUILD = "c4724c3cb522";
   var MAX_TRY = 4, GAP = 20 * 60 * 1000, tries = 0;
   function msTo(h, m){
     var n = new Date();
@@ -688,7 +688,7 @@ try{
     fr.src = url;
     document.body.appendChild(fr);
   }
-  function check(){
+  function check(force){
     try{
       var ac = (typeof AbortController === "function") ? new AbortController() : null;
       var to = setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} }, 10000);
@@ -696,7 +696,8 @@ try{
         .then(function(r){ clearTimeout(to); return r.ok ? r.text() : ""; })
         .then(function(t){
           t = String(t || "").trim();
-          if(!t || t === BUILD){ tries = 0; return; }   /* 版本一致：什么都不做 */
+          if(!t){ if(force){ preload(BUILD); } else { retry(); } return; }
+          if(!force && t === BUILD){ tries = 0; return; }   /* 版本一致且不强制：什么都不做 */
           preload(t);
         })
         .catch(function(){ clearTimeout(to); retry(); });
@@ -709,8 +710,11 @@ try{
       plan();
     }, msTo(8, 10));
   }
-  plan();
+  function planForce(){ setTimeout(force, msTo(8, 20)); }
+  function force(){ tries = 0; check(true); }
+  plan(); planForce();
   window.__verGuardCheck = check;
+  window.__verGuardForce = force;
 })();
 </script>
 </body>
