@@ -110,6 +110,14 @@ h1{margin:0;font-size:42px;font-weight:900;letter-spacing:-.02em;line-height:1.1
 footer{padding:12px 40px 14px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:flex-end;gap:30px}
 .legend{font-size:15px;color:var(--faint);text-align:right;line-height:1.6;white-space:nowrap}
 </style>
+<style>
+/* 浮动图片层：整幅提醒图覆盖天气与新闻 */
+#notice{position:absolute;top:0;left:0;width:1920px;height:1080px;z-index:80;
+  display:flex;align-items:center;justify-content:center;background:transparent}
+#notice .nb{width:1680px;height:946px;border-radius:8px;overflow:hidden;background:#fff;
+  box-shadow:0 26px 70px rgba(12,20,22,.42), 0 0 0 1px rgba(255,255,255,.6)}
+#notice .nb img{width:100%;height:100%;display:block;object-fit:cover}
+</style>
 </head>
 <body>
 <div id="stage">
@@ -125,7 +133,8 @@ footer{padding:12px 40px 14px;border-top:1px solid var(--line);display:flex;alig
     </div>
   </header>
 
-  <div class="mid">
+  <div id="notice" role="dialog" aria-label="流感预防提示"><div class="nb"><img src="img/flu_notice.jpg" alt=""></div></div>
+<div class="mid">
     <div class="lcol">
       <div class="board">
         <div class="headrow" id="headRow"></div>
