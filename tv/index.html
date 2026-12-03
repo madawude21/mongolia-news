@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="build-id" content="79b946f39089">
+<meta name="build-id" content="e6ba60782db9">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -423,7 +423,7 @@ function retryPull(){
     try{
       var ac = (typeof AbortController === "function") ? new AbortController() : null;
       var to = setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} }, 8000);
-      fetch("assets/news.json?ts=" + Date.now(), {cache:"no-store", signal: ac ? ac.signal : undefined})
+      fetch("news.json?ts=" + Date.now(), {cache:"no-store", signal: ac ? ac.signal : undefined})
         .then(function(r){ clearTimeout(to); cb(!!(r && r.ok)); })
         .catch(function(){ clearTimeout(to); cb(false); });
     }catch(e){ cb(false); }
@@ -641,7 +641,7 @@ try{
    任何一步失败都保留旧画面并稍后重试，绝不把大屏刷成白页。 */
 (function(){
   if(window.__verGuard) return; window.__verGuard = 1;
-  var BUILD = "79b946f39089";
+  var BUILD = "e6ba60782db9";
   var MAX_TRY = 4, GAP = 20 * 60 * 1000, tries = 0;
   function msTo(h, m){
     var n = new Date();
