@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="build-id" content="c4724c3cb522">
+<meta name="build-id" content="df968af6b80d">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -494,7 +494,13 @@ setInterval(function(){
   }
   function bustReload(){
     if (Date.now() - lastReload < 60 * 60 * 1000) return;
+    try{
+      var _k = "tvBustDay", _v = localStorage.getItem(_k);
+      if(_v === todayStr()) return;
+      localStorage.setItem(_k, todayStr());
+    }catch(e){}
     lastReload = Date.now();
+    try{ if(typeof window.__verGuardForce === "function"){ window.__verGuardForce(); return; } }catch(e){}
     try{ location.reload(); }catch(e){ location.href = location.href; }
   }
   setInterval(function(){
@@ -641,7 +647,7 @@ try{
    任何一步失败都保留旧画面并稍后重试，绝不把大屏刷成白页。 */
 (function(){
   if(window.__verGuard) return; window.__verGuard = 1;
-  var BUILD = "c4724c3cb522";
+  var BUILD = "df968af6b80d";
   var MAX_TRY = 4, GAP = 20 * 60 * 1000, tries = 0;
   function msTo(h, m){
     var n = new Date();
