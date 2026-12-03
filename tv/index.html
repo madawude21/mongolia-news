@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="build-id" content="79b946f39089">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -143,7 +144,7 @@ footer{padding:12px 40px 14px;border-top:1px solid var(--line);display:flex;alig
         <div id="rows" style="display:flex;flex-direction:column;flex:1"></div>
       </div>
       <footer>
-        <div class="legend">温度＝最高／最低（℃）　天气每天 08:00 自动更新　本屏仅呈现气象信息，作业要求以 HSE 部门规程为准</div>
+        <div class="legend">温度＝最高／最低（℃）　天气／新闻每天 08:00 自动更新　版本每日 08:10 自检　本屏仅呈现气象信息，作业要求以 HSE 部门规程为准</div>
       </footer>
     </div>
   <aside class="ncol" id="newsCol">
@@ -632,6 +633,84 @@ try{
   window.addEventListener("focus", function(){ if(Date.now()-lastNewsAt > 4*60*60*1000) refreshNews(); });
 }catch(e){}
 
+})();
+</script>
+<script>
+/* 版本看门狗(__verGuard)：每天 08:10 比对线上版本号；
+   有新版本先隐藏预加载 → 验证渲染正常 → 才整页切换；
+   任何一步失败都保留旧画面并稍后重试，绝不把大屏刷成白页。 */
+(function(){
+  if(window.__verGuard) return; window.__verGuard = 1;
+  var BUILD = "79b946f39089";
+  var MAX_TRY = 4, GAP = 20 * 60 * 1000, tries = 0;
+  function msTo(h, m){
+    var n = new Date();
+    var t = new Date(n.getFullYear(), n.getMonth(), n.getDate(), h, m, 0, 0);
+    if(t <= n) t.setDate(t.getDate() + 1);
+    return t - n;
+  }
+  function retry(){
+    if(tries++ >= MAX_TRY) return;
+    setTimeout(check, GAP);
+  }
+  function kill(fr){ try{ fr.parentNode.removeChild(fr); }catch(e){} }
+  function okFrame(fr, ver){
+    try{
+      var d = fr.contentDocument;
+      if(!d || !d.body) return false;
+      var m = d.querySelector('meta[name="build-id"]');
+      if(!m || m.getAttribute("content") !== ver) return false;
+      var txt = (d.body.innerText || "").replace(/\s+/g, "");
+      if(txt.length < 600) return false;                       /* 空页 / 错误页 */
+      if(!d.querySelector(".mid") && !d.querySelector("#mid")) return false;
+      if(txt.indexOf("IPHS") < 0 && txt.indexOf("\u2103") < 0) return false;  /* 天气没渲染出来 */
+      return true;
+    }catch(e){ return false; }
+  }
+  function preload(ver){
+    var url = location.pathname + "?v=" + encodeURIComponent(ver);
+    var fr = document.createElement("iframe");
+    fr.setAttribute("aria-hidden", "true");
+    fr.tabIndex = -1;
+    fr.style.cssText = "position:fixed;left:-10000px;top:0;width:1920px;height:1080px;border:0;visibility:hidden";
+    var done = false;
+    var to = setTimeout(function(){
+      if(done) return; done = true; kill(fr); retry();
+    }, 35000);
+    fr.onload = function(){
+      if(done) return;
+      setTimeout(function(){
+        if(done) return; done = true; clearTimeout(to);
+        if(okFrame(fr, ver)){ try{ location.replace(url); return; }catch(e){} }
+        kill(fr); retry();
+      }, 2500);
+    };
+    fr.src = url;
+    document.body.appendChild(fr);
+  }
+  function check(){
+    try{
+      var ac = (typeof AbortController === "function") ? new AbortController() : null;
+      var to = setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} }, 10000);
+      fetch("version.txt?ts=" + Date.now(), {cache: "no-store", signal: ac ? ac.signal : undefined})
+        .then(function(r){ clearTimeout(to); return r.ok ? r.text() : ""; })
+        .then(function(t){
+          t = String(t || "").trim();
+          if(!t || t === BUILD){ tries = 0; return; }   /* 版本一致：什么都不做 */
+          preload(t);
+        })
+        .catch(function(){ clearTimeout(to); retry(); });
+    }catch(e){ retry(); }
+  }
+  function plan(){
+    setTimeout(function(){
+      tries = 0;
+      check();
+      plan();
+    }, msTo(8, 10));
+  }
+  plan();
+  window.__verGuardCheck = check;
 })();
 </script>
 </body>
