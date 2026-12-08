@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="build-id" content="3ead10e55e90">
+<meta name="build-id" content="3ed70e28041b">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -140,7 +140,7 @@ footer{padding:12px 40px 14px;border-top:1px solid var(--line);display:flex;alig
       </footer>
     </div>
   <aside class="ncol" id="newsCol">
-    <div class="nsec"><div class="nlist"><div class="ni"><span class="nt">中蒙公路口岸临时关闭安排：12 月 29 日关闭一天，1 月 1 日再关闭一天</span></div><div class="ni"><span class="nt">中蒙第二条跨境铁路铺轨完成：甘其毛都—嘎顺苏海图，2027 年开通后年运能 3000 万吨</span></div><div class="ni"><span class="nt">俄三大油企相继限供：Tatneft 单客 50 升并禁罐装，11 月汽油产量降约四分之一</span></div><div class="ni"><span class="nt">今日起 AI-92 汽油降 600 图格里克：乌兰巴托零售价 2850 图格里克/升，柴油 12 月 15 日再降 400</span></div><div class="ni"><span class="nt">东戈壁省：12 月 9 日起大范围降雪、寒潮加强，北部夜间 -22 至 -27℃</span></div><div class="ni"><span class="nt">扎门乌德—二连站间出口货运列车交换增至每周 16–17 列</span></div><div class="ni"><span class="nt">12 月气候展望：东部与戈壁气温低于常年、降雪偏多，多旬有暴风雪</span></div><div class="ni"><span class="nt">总理：戈壁地区供水问题列为最优先事项</span></div><div class="ni"><span class="nt">东戈壁 59.1% 牧场超载：赛音山达、扎门乌德全境与阿尔坦希雷部分牧地承压</span></div><div class="ni"><span class="nt">赛音山达空中导航中心将于 2027 年投用，建成后戈壁地区新增 200 余个固定岗位</span></div><div class="ni"><span class="nt">东戈壁 2027 年国家预算投 581 亿图格里克：含炼油厂 110kV 供电线路与希雷特变电站 122 亿</span></div><div class="ni"><span class="nt">炼油厂定档 2028 年 2 月投产，正培训蒙古工程师、投产即创造新岗位</span></div><div class="ni"><span class="nt">总统视察炼油厂工地：全力保障 2028 年投运</span></div></div></div>
+    <div class="nsec"><div class="nlist"><div class="ni"><span class="nt">中蒙公路口岸临时关闭安排：12 月 29 日关闭一天，1 月 1 日再关闭一天</span></div><div class="ni"><span class="nt">中蒙第二条跨境铁路铺轨完成：甘其毛都—嘎顺苏海图，2027 年开通后年运能 3000 万吨</span></div><div class="ni"><span class="nt">俄三大油企相继限供：Tatneft 单客 50 升并禁罐装，11 月汽油产量降约四分之一</span></div><div class="ni"><span class="nt">今日起 AI-92 汽油降 600 图格里克：乌兰巴托零售价 2850 图格里克/升，柴油 12 月 15 日再降 400</span></div><div class="ni"><span class="nt">东戈壁省：12 月 9 日起大范围降雪、寒潮加强，北部夜间 -22 至 -27℃</span></div><div class="ni"><span class="nt">扎门乌德—二连站间出口货运列车交换增至每周 16–17 列</span></div><div class="ni"><span class="nt">12 月气候展望：东部与戈壁气温低于常年、降雪偏多，多旬有暴风雪</span></div><div class="ni"><span class="nt">总理：戈壁地区供水问题列为最优先事项</span></div><div class="ni"><span class="nt">东戈壁 59.1% 牧场超载：赛音山达、扎门乌德全境与阿尔坦希雷部分牧地承压</span></div><div class="ni"><span class="nt">赛音山达空中导航中心将于 2027 年投用，建成后戈壁地区新增 200 余个固定岗位</span></div><div class="ni"><span class="nt">东方省乔巴山建6处电动车充电站，「绿色驿站」向东部三个方向铺开</span></div><div class="ni"><span class="nt">东戈壁 2027 年国家预算投 581 亿图格里克：含炼油厂 110kV 供电线路与希雷特变电站 122 亿</span></div><div class="ni"><span class="nt">炼油厂定档 2028 年 2 月投产，正培训蒙古工程师、投产即创造新岗位</span></div></div></div>
   </aside>
   </div>
 </div>
@@ -539,7 +539,7 @@ function byTPlain(a, b){
 function newsHTML(d){
   var items = (d && d.items) || [];
   var dataDay = "";
-  items.forEach(function(x){ var dd = String(x.ts || "").slice(0, 10); if (dd > dataDay) dataDay = dd; });
+  items.forEach(function(x){ var dd = String(x.ts || "").slice(0, 11); if (dd > dataDay) dataDay = dd; });
   var byT = function(a, b){
     var ta = (a.pin ? Number(a.pin) : ((a.top && String(a.ts || "").slice(0, 10) === dataDay) ? 1 : 0));
     var tb = (b.pin ? Number(b.pin) : ((b.top && String(b.ts || "").slice(0, 10) === dataDay) ? 1 : 0));
@@ -557,7 +557,7 @@ function newsHTML(d){
   var REFI = ["炼油厂", "输油管道", "原油管道", "成品油", "原油开采"];
   var isRefi = function(x){ var t = String(x.t || "") + " " + String(x.s || ""); for (var i=0;i<REFI.length;i++) if (t.indexOf(REFI[i]) >= 0) return true; return false; };
   var sorted = uniq.sort(byT);
-  var refi = sorted.filter(isRefi).slice(0, 3);
+  var refi = sorted.filter(isRefi).slice(0, 2);
   var rest = sorted.filter(function(x){ return !isRefi(x); }).slice(0, 10);
   var rows = rest.concat(refi).map(function(it){
     var subs = (it.lines || []).map(function(x){ return '<div class="nsub">' + escNews(x) + '</div>'; }).join("");
@@ -640,7 +640,7 @@ try{
    任何一步失败都保留旧画面并稍后重试，绝不把大屏刷成白页。 */
 (function(){
   if(window.__verGuard) return; window.__verGuard = 1;
-  var BUILD = "3ead10e55e90";
+  var BUILD = "3ed70e28041b";
   var MAX_TRY = 4, GAP = 20 * 60 * 1000, tries = 0;
   function msTo(h, m){
     var n = new Date();
