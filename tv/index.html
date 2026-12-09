@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="build-id" content="6464aa14fd0d">
+<meta name="build-id" content="ec52a4f58a14">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -239,7 +239,7 @@ function series(){
           pp: d.precipitation_probability_max[i] || 0,
           snow: cur ? (cur.snowfall || 0) : (d.snowfall_sum[i] || 0),
           gust: d.wind_gusts_10m_max[i] || 0,
-          code: cur ? cur.weather_code : d.weather_code[i]
+          code: (cur && cur.weather_code > 3) ? cur.weather_code : d.weather_code[i]
         };
       })
     };
@@ -477,32 +477,39 @@ var lastPullAt = Date.now();
 setInterval(function(){
   if(Date.now() - lastPullAt > 8 * 60 * 60 * 1000){ lastPullAt = Date.now(); try{ pull(); }catch(e){} }
 }, 5 * 60 * 1000);
-/* 跨天守护：只有“新一天已开始、屏上还是昨天数据”时才重载一次 */
+/* 数据健康守护：屏上日期不是今天、或当天更新没拉到时，走看门狗验证换页（不裸重载）；顺带每 30 分钟比对一次版本 */
 (function(){
-  var lastReload = 0;
+  var lastTry = 0;
   function todayStr(){
     var n = new Date(), p = function(v){ return (v < 10 ? "0" : "") + v; };
     return n.getFullYear() + "-" + p(n.getMonth() + 1) + "-" + p(n.getDate());
   }
-  function bustReload(){
-    if (Date.now() - lastReload < 60 * 60 * 1000) return;
+  function dataDay(){
     try{
-      var _k = "tvBustDay", _v = localStorage.getItem(_k);
-      if(_v === todayStr()) return;
-      localStorage.setItem(_k, todayStr());
-    }catch(e){}
-    lastReload = Date.now();
-    try{ if(typeof window.__verGuardForce === "function"){ window.__verGuardForce(); return; } }catch(e){}
-    try{ location.reload(); }catch(e){ location.href = location.href; }
+      var el = document.getElementById("updTime");
+      var t = el ? String(el.textContent || "") : "";
+      var m = /([0-9]{4})-([0-9]{2})-([0-9]{2})/.exec(t);
+      if(m) return m[1] + "-" + m[2] + "-" + m[3];
+      var h = document.querySelector(".hcell .num");
+      return h ? "?" : "";   /* 有时间戳才算读到了数据 */
+    }catch(e){ return ""; }
   }
-  setInterval(function(){
-    try{
-      var t = (window.state && state.time) ? String(state.time) : "";
-      if (!t) return;
-      var staleDay = t.slice(0, 10) !== todayStr();
-      if (staleDay) bustReload();
-    }catch(e){}
-  }, 30 * 60 * 1000);
+  function attempt(){
+    if (Date.now() - lastTry < 8 * 60 * 1000) return;
+    lastTry = Date.now();
+    try{ if(typeof window.__verGuardForce === "function"){ window.__verGuardForce(); return; } }catch(e){}
+    try{ if(typeof window.__verGuardCheck === "function"){ window.__verGuardCheck(); return; } }catch(e){}
+  }
+  function tick(){
+    try{ var d = dataDay(); if(/^20[0-9][0-9]-/.test(d) && d !== todayStr()) attempt(); }catch(e){}
+  }
+  setInterval(tick, 5 * 60 * 1000);
+  setInterval(function(){ try{ if(typeof window.__verGuardCheck === "function") window.__verGuardCheck(); }catch(e){} }, 30 * 60 * 1000);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) setTimeout(tick, 1500); }, false);
+  window.addEventListener("focus", function(){ setTimeout(tick, 1500); }, false);
+  window.addEventListener("pageshow", function(){ setTimeout(tick, 2000); }, false);
+  window.addEventListener("online", function(){ setTimeout(tick, 2000); }, false);
+  setTimeout(tick, 3000);
 })();
 
 /* ---- 新闻：与天气同一个 5 分钟节拍，重新读取 news.json ---- */
@@ -640,8 +647,8 @@ try{
    任何一步失败都保留旧画面并稍后重试，绝不把大屏刷成白页。 */
 (function(){
   if(window.__verGuard) return; window.__verGuard = 1;
-  var BUILD = "6464aa14fd0d";
-  var MAX_TRY = 4, GAP = 20 * 60 * 1000, tries = 0;
+  var BUILD = "ec52a4f58a14";
+  var MAX_TRY = 4, GAP = 10 * 60 * 1000, tries = 0, busy = false;
   function msTo(h, m){
     var n = new Date();
     var t = new Date(n.getFullYear(), n.getMonth(), n.getDate(), h, m, 0, 0);
@@ -667,19 +674,20 @@ try{
     }catch(e){ return false; }
   }
   function preload(ver){
-    var url = location.pathname + "?v=" + encodeURIComponent(ver);
+    if(busy) return; busy = true;
+    var url = location.pathname + "?v=" + encodeURIComponent(ver) + "&n=" + Math.floor(Math.random() * 1e6);
     var fr = document.createElement("iframe");
     fr.setAttribute("aria-hidden", "true");
     fr.tabIndex = -1;
     fr.style.cssText = "position:fixed;left:-10000px;top:0;width:1920px;height:1080px;border:0;visibility:hidden";
     var done = false;
     var to = setTimeout(function(){
-      if(done) return; done = true; kill(fr); retry();
+      if(done) return; done = true; busy = false; kill(fr); retry();
     }, 35000);
     fr.onload = function(){
       if(done) return;
       setTimeout(function(){
-        if(done) return; done = true; clearTimeout(to);
+        if(done) return; done = true; busy = false; clearTimeout(to);
         if(okFrame(fr, ver)){ try{ location.replace(url); return; }catch(e){} }
         kill(fr); retry();
       }, 2500);
